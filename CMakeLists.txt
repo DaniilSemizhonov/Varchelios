@@ -6,7 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Td REQUIRED)
 
-add_executable(Varchelios main.cpp)
+add_executable(Varchelios main.cpp
+        Env.h)
 
 target_link_libraries(Varchelios PRIVATE Td::TdStatic)
 
