@@ -1,0 +1,103 @@
+name: Tests and documentation
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TDLIB_REVISION: d18edaa2992e9caf2968d44b5fb8bec52ebd1e66
+
+jobs:
+  build:
+    name: Build and test (Ubuntu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Varchelios
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ gperf libssl-dev zlib1g-dev doxygen graphviz
+
+      - name: Restore installed TDLib
+        id: tdlib-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/tdlib-install
+          key: tdlib-ubuntu24-gcc-${{ runner.arch }}-${{ env.TDLIB_REVISION }}-v1
+
+      - name: Checkout TDLib
+        if: steps.tdlib-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: tdlib/td
+          ref: ${{ env.TDLIB_REVISION }}
+          path: .tdlib
+          persist-credentials: false
+
+      - name: Build and install TDLib
+        if: steps.tdlib-cache.outputs.cache-hit != 'true'
+        run: |
+          cmake -S .tdlib -B "$RUNNER_TEMP/tdlib-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_FLAGS_RELEASE="-O1 -DNDEBUG" \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/tdlib-install" \
+            -DBUILD_TESTING=OFF
+          cmake --build "$RUNNER_TEMP/tdlib-build" --target install --parallel 2
+
+      - name: Configure Varchelios
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/tdlib-install" \
+            -DBUILD_TESTING=ON
+
+      - name: Build Varchelios
+        run: cmake --build build --parallel 2
+
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+
+      - name: Generate Doxygen documentation
+        run: |
+          cmake --build build --target docs
+          test -s build/docs/html/index.html
+
+      - name: Upload documentation for Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/docs/html
+
+  deploy:
+    name: Publish documentation to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check GitHub Pages configuration
+        uses: actions/configure-pages@v5
+
+      - name: Deploy Doxygen documentation
+        id: deployment
+        uses: actions/deploy-pages@v4
