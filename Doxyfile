@@ -1,0 +1,13 @@
+PROJECT_NAME           = "Busya Messenger"
+OUTPUT_DIRECTORY       = build/docs
+INPUT                  = src README.md docs
+RECURSIVE              = YES
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+GENERATE_TREEVIEW      = YES
+USE_MDFILE_AS_MAINPAGE = README.md

@@ -1,18 +1,29 @@
-td::ClientManager manager;
-auto client_id = manager.create_client_id();
-// somehow share the manager and the client_id with other threads,
-// which will be able to send requests via manager.send(client_id, ...)
-// send some dummy requests to the new instance to activate it
-manager.send(client_id, ...);
-const double WAIT_TIMEOUT = 10.0;  // seconds
-while (true) {
-    auto response = manager.receive(WAIT_TIMEOUT);
-    if (response.object == nullptr) {
-        continue;
-    }
-    if (response.request_id == 0) {
-        // process response.object as an incoming update of the type td_api::Update for the client response.client_id
-    } else {
-        // process response.object as an answer to a request response.request_id for the client response.client_id
-    }
-}
+#include <td/telegram/Client.h>
+#include <td/telegram/td_api.h>
+#include <td/telegram/td_api.hpp>
+
+#include <cstdint>
+#include <functional>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+
+/**
+ * @brief Клиент для взаимодействия с Telegram API.
+ *
+ * Отвечает за авторизацию, получение чатов
+ * и отправку сообщений через TDLib.
+ */
+
+namespace api = td::td_api;
+
+auto request = api::make_object<api::getOption>("version");
+
+class TelegramClient {
+    td::ClientManager manager;
+    auto client_id = manager.create_client_id();
+
+};

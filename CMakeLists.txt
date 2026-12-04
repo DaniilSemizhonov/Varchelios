@@ -1,13 +1,22 @@
-cmake_minimum_required(VERSION 3.10 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.20)
+project(Varchelios)
 
-project(TdExample VERSION 1.0 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Td 1.8.71 REQUIRED)
+find_package(Td REQUIRED)
 
-add_executable(tdjson_example tdjson_example.cpp)
-target_link_libraries(tdjson_example PRIVATE Td::TdJson)
-set_property(TARGET tdjson_example PROPERTY CXX_STANDARD 11)
+add_executable(Varchelios main.cpp)
 
-add_executable(td_example td_example.cpp)
-target_link_libraries(td_example PRIVATE Td::TdStatic)
-set_property(TARGET td_example PROPERTY CXX_STANDARD 14)
+target_link_libraries(Varchelios PRIVATE Td::TdStatic)
+
+find_package(Doxygen)
+
+if(DOXYGEN_FOUND)
+    add_custom_target(docs
+            COMMAND ${DOXYGEN_EXECUTABLE}
+            ${CMAKE_SOURCE_DIR}/Doxyfile
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+            COMMENT "Generating documentation"
+    )
+endif()
