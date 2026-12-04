@@ -2,3 +2,5 @@ build/
 .env
 tdlib/
 *.session
+.idea
+b
